@@ -7,9 +7,9 @@ import albumCover from '../images/music-cover.jpeg'
 
 const CollectionDetails = () => {
 
-  const { type } = useParams()
+  const { type } = useParams() //type is from the routes and we are getting the parameter
   const title = type.replace(/-/g, ' ')
-  const { openSong } = useOutletContext()
+  const { openSong } = useOutletContext() //context object from the dashboard
   const songs = [
     { id: 1, title: 'MiSSIN PIECE', album: 'STARLIFE', dateAdded: '2 weeks ago', duration: '2:45', artist: 'Victony' },
     { id: 2, title: 'All For You', album: 'Love & Light', dateAdded: '2 weeks ago', duration: '2:38', artist: 'Victony', cover: albumCover },

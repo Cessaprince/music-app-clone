@@ -1,21 +1,24 @@
 import React, { useState } from 'react'
 import { Outlet } from 'react-router-dom'
-import { ChevronLeft, Ellipsis, ListCollapse, Minimize2 } from 'lucide-react'
+import { ChevronDown, ChevronLeft, Ellipsis, ListCollapse, Minimize2 } from 'lucide-react'
 import Sidebar from './Sidebar'
-import Navbar from './Navbar'
+import Navbar, { BottomNav } from './Navbar'
 import MusicSidebar from './MusicSidebar'
 import MusicStatusbar from './MusicStatusbar'
 
 const Dashboard = () => {
-  
-  //a state for checking if the song playing at the right hand side is open or not
-  const [openSong, setOpenSong] = useState(null);
 
+  //a state for checking if the song playing at the right hand side is open or not
+  const [openSong, setOpenSong] = useState(false);
   const openingSong = () => {
     setOpenSong(false)
   }
+
   //the state for the music status bar that will show in all the pages
   const [currentSong, setCurrentSong] = useState(true)
+
+  // Mobile state for the full screen player.
+  const [playerOpen, setPlayerOpen] = useState(false)
 
 
   return (
@@ -23,19 +26,19 @@ const Dashboard = () => {
       <Navbar />
 
       {/* everything under the navbar */}
-      <div className="flex flex-1 min-h-0 px-[7px] py-[7px]">
-        <Sidebar />
+      <div className="flex flex-1 min-h-0 px-[7px] max-md:px-0 py-[7px]">
+        <div className="h-full max-md:hidden">
+          <Sidebar />
+        </div>
 
-        <main className="flex flex-1 gap-[10px] min-w-0 min-h-0 overflow-hidden px-[10px]">
-
-          {/* the outlet: every page shows here. 80% when the song side is closed, 60% when it is open */}
-          <div className={`h-full min-w-0 ${openSong ? 'w-[60%]' : 'w-[95%]'} overflow-y-auto rounded-[10px]`}>
+        <main className="flex flex-1 gap-[10px] min-w-0 min-h-0 overflow-hidden px-[10px] max-md:px-0">
+          <div className={`h-full min-w-0 max-md:w-full ${openSong ? 'w-[60%]' : 'w-[95%]'} overflow-y-auto overscroll-contain rounded-[10px]`}>
             {/* openSong is passed down so any page can use it */}
             <Outlet context={{ openSong, currentSong, setCurrentSong }} />
           </div>
 
           {/*opening song*/}
-          <div className="group overflow-y-auto flex-1 flex items-center bg-[var(--sidebar-gray)]">
+          <div className="group max-md:hidden overflow-y-auto flex-1 flex items-center bg-[var(--sidebar-gray)]">
             {openSong ?
               <div className="flex flex-col gap-[15px] h-full text-white p-[20px] w-full">
                 {/* playlist name from which song came from header */}
@@ -71,7 +74,33 @@ const Dashboard = () => {
         </main>
       </div>
 
-      {currentSong && <MusicStatusbar/>}
+      {currentSong && <MusicStatusbar onOpenPlayer={() => setPlayerOpen(true)} />}
+      <BottomNav />
+
+      {/* The full screen player on mobile. It only exists when playerOpen is true.*/}
+      {playerOpen && (
+        <div className="hidden max-md:flex flex-col fixed inset-0 z-[60] bg-[var(--sidebar-gray)] text-white p-[20px] overflow-y-auto animate-[slide-up_0.3s_ease-out_forwards]">
+
+          {/* top of the full screen player */}
+          <div className="flex items-center mb-[15px]">
+            {/* left*/}
+            <div className="flex-1" />
+
+            {/* middle */}
+            <h3 className="flex-1 min-w-0 text-center font-semibold capitalize truncate">liked songs</h3>
+
+            {/* right*/}
+            <div className="flex-1 flex items-center justify-end gap-[15px]">
+              <Ellipsis className="text-gray-300 cursor-pointer" />
+              {/* tapping the chevron sets playerOpen to false, so this whole box disappears and you are back to the normal screen */}
+              <ChevronDown size={26} onClick={() => setPlayerOpen(false)} className="cursor-pointer" />
+            </div>
+          </div>
+
+          {/* the same MusicSidebar you use on deskop */}
+          <MusicSidebar />
+        </div>
+      )}
 
     </div>
   )
