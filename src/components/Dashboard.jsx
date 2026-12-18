@@ -26,13 +26,13 @@ const Dashboard = () => {
       <Navbar />
 
       {/* everything under the navbar */}
-      <div className="flex flex-1 min-h-0 px-[7px] max-md:px-0 py-[7px]">
+      <div className="flex flex-1 min-h-0 px-[7px] max-md:p-0 py-[7px]">
         <div className="h-full max-md:hidden">
           <Sidebar />
         </div>
 
         <main className="flex flex-1 gap-[10px] min-w-0 min-h-0 overflow-hidden px-[10px] max-md:px-0">
-          <div className={`h-full min-w-0 max-md:w-full ${openSong ? 'w-[60%]' : 'w-[95%]'} overflow-y-auto overscroll-contain rounded-[10px]`}>
+          <div className={`h-full min-w-0 max-md:w-full ${openSong ? 'w-[60%]' : 'w-[95%]'} overflow-y-auto overscroll-contain rounded-[10px] max-md:rounded-[0px]`}>
             {/* openSong is passed down so any page can use it */}
             <Outlet context={{ openSong, currentSong, setCurrentSong }} />
           </div>

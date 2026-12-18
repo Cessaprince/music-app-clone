@@ -58,9 +58,9 @@ const Home = () => {
           {/*pre saved albums (if there are any)*/}
           <div className="flex flex-col gap-[15px]">
             <div className="flex justify-between w-full">
-              <h3 className="text-[22px] font-bold">Pre-save upcoming releases</h3>
+              <h3 className="text-[22px] font-bold max-md:text-[18px] first-letter:uppercase">pre-save upcoming releases</h3>
               <Link to='showall' className=''>
-                <p className="hover:border-b-[0.1px] border-white pb-0 font-light text-[13px] text-gray-400 font-semibold capitalize font-bold">show all</p>
+                <p className="hover:border-b-[0.1px] border-white pb-0 font-light text-[13px] text-gray-400 font-semibold capitalize font-bold max-md:text-[12px]">show all</p>
               </Link>
             </div>
             {/* actual album that have been saved*/}
@@ -88,9 +88,9 @@ const Home = () => {
           {/* its new music friday*/}
           <div className="flex flex-col gap-[15px]">
             <div className="flex justify-between w-full">
-              <h3 className="text-[22px] font-bold capitalize">it's new music friday!</h3>
+              <h3 className="text-[22px] font-bold capitalize max-md:text-[18px]">it's new music friday!</h3>
               <Link to='showall' className=''>
-                <p className="hover:border-b-[0.1px] border-white pb-0 font-light text-[13px] text-gray-400 font-semibold capitalize font-bold">show all</p>
+                <p className="hover:border-b-[0.1px] border-white pb-0 font-light text-[13px] text-gray-400 font-semibold capitalize font-bold max-md:text-[12px]">show all</p>
               </Link>
             </div>
 
@@ -125,9 +125,9 @@ const Home = () => {
           {/* recents*/}
           <div className="flex flex-col gap-[15px]">
             <div className="flex justify-between w-full">
-              <h3 className="text-[22px] font-bold capitalize">recents</h3>
+              <h3 className="text-[22px] font-bold capitalize max-md:text-[18px]">recents</h3>
               <Link to='showall' className=''>
-                <p className="hover:border-b-[0.1px] border-white pb-0 font-light text-[13px] text-gray-400 font-semibold capitalize font-bold">show all</p>
+                <p className="hover:border-b-[0.1px] border-white pb-0 font-light text-[13px] text-gray-400 font-semibold capitalize font-bold max-md:text-[12px]">show all</p>
               </Link>
             </div>
 
