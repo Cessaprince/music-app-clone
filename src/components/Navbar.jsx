@@ -1,13 +1,27 @@
 import React, { useState } from 'react'
 import logo from '../images/spotify.png'
 import { ArrowDownCircle, Bell, Box, Camera, Home, Library, ListMusic, Plus, Search, Users, X } from 'lucide-react'
-import { Link, NavLink, useLocation } from 'react-router-dom'
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import avatar from "../images/avatar.jpeg"
+import { useAuth } from '../context/AuthContext'
+import { useToast } from '../context/ToastContext'
 
 const Navbar = () => {
 
   const { pathname } = useLocation() //this is used to tell us where we are on the page
   const [activeCategory, setActiveCategory] = useState('all')
+
+  // LOGOUT: the tools we need
+  const navigate = useNavigate()
+  const { logout } = useAuth()
+  const toast = useToast()
+
+  // LOGOUT: what happens when the Logout oval is tapped
+  const handleLogout = () => {
+    logout() // deletes the saved session and clears the user, so the app no longer treats you as logged in
+    toast.info('You have been logged out')
+    navigate('/login', { replace: true }) // then we go to the login page
+  }
 
   //categories in the home page (songs that will show)
   const homeCategories = ['all', 'music', 'podcasts', 'audiobooks']
@@ -86,12 +100,12 @@ const Navbar = () => {
       </div>
 
 
-  
+
       {/* Mobile Top Navbar */}
       {(pathname === '/' || pathname === '/search') && (
         <div className="hidden max-md:flex flex-col gap-[12px] bg-black p-[15px]">
 
-          {/* home tab: user avatar, then all / music / podcasts / audiobooks */}
+          {/* home tab: user avatar, then all / music / podcasts / audiobooks / logout */}
           {pathname === '/' && (
             <div className="flex items-center gap-[12px]">
               {mobileAvatar}
@@ -101,6 +115,12 @@ const Navbar = () => {
                     {cat}
                   </button>
                 ))}
+
+                {/* LOGOUT: same oval look as the others and inside the same sideways scrolling row.
+                    It is not a category, so it never becomes "active". It just logs you out */}
+                <button onClick={handleLogout} className={chip(false)}>
+                  logout
+                </button>
               </div>
             </div>
           )}

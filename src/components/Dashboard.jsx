@@ -5,6 +5,7 @@ import Sidebar from './Sidebar'
 import Navbar, { BottomNav } from './Navbar'
 import MusicSidebar from './MusicSidebar'
 import MusicStatusbar from './MusicStatusbar'
+import { usePlayer } from '../context/PlayerContext'
 
 const Dashboard = () => {
 
@@ -14,15 +15,18 @@ const Dashboard = () => {
     setOpenSong(false)
   }
 
-  //the state for the music status bar that will show in all the pages
-  const [currentSong, setCurrentSong] = useState(true)
+  // the music status bar now shows when a song has really been played.
+  // currentTrack comes from the player (PlayerContext.jsx). It is null until you play something
+  const { currentTrack } = usePlayer()
 
   // Mobile state for the full screen player.
   const [playerOpen, setPlayerOpen] = useState(false)
 
 
   return (
-    <div className="h-screen flex flex-col bg-black">
+    // h-dvh instead of h-screen: on phones, h-screen is taller than the visible area (the browser's address bar takes space),
+    // which can push the bottom navbar out of view. dvh = the real visible height
+    <div className="h-dvh flex flex-col bg-black">
       <Navbar />
 
       {/* everything under the navbar */}
@@ -34,7 +38,7 @@ const Dashboard = () => {
         <main className="flex flex-1 gap-[10px] min-w-0 min-h-0 overflow-hidden px-[10px] max-md:px-0">
           <div className={`h-full min-w-0 max-md:w-full ${openSong ? 'w-[60%]' : 'w-[95%]'} overflow-y-auto overscroll-contain rounded-[10px] max-md:rounded-[0px]`}>
             {/* openSong is passed down so any page can use it */}
-            <Outlet context={{ openSong, currentSong, setCurrentSong }} />
+            <Outlet context={{ openSong }} />
           </div>
 
           {/*opening song*/}
@@ -74,7 +78,9 @@ const Dashboard = () => {
         </main>
       </div>
 
-      {currentSong && <MusicStatusbar onOpenPlayer={() => setPlayerOpen(true)} />}
+      {/* the status bar and the bottom navbar are stacked here. They are outside the scrolling part,
+          so they stay in place and nothing is hidden behind them */}
+      {currentTrack && <MusicStatusbar onOpenPlayer={() => setPlayerOpen(true)} />}
       <BottomNav />
 
       {/* The full screen player on mobile. It only exists when playerOpen is true.*/}

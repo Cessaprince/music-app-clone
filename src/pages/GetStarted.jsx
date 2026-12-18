@@ -1,6 +1,6 @@
 import React from 'react'
 import logo from '../images/spotify.png'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 
 const GetStarted = () => {
     const navigate = useNavigate()
@@ -20,11 +20,17 @@ const GetStarted = () => {
                 </div>
 
                 {/* button at the bottom */}
+                {/* the flow is Get Started -> Register -> Login -> Home, so this button now goes to the register page */}
                 <button
-                    onClick={() => navigate("/login")}
+                    onClick={() => navigate("/register")}
                     className="w-full max-w-[400px] mx-auto py-[14px] cursor-pointer hover:bg-green-400 hover:scale-105 bg-green-500 hover:text-white rounded-[25px] capitalize font-bold transition-all duration-500 ease">
                     get started
                 </button>
+
+                {/* people who already have an account can skip straight to login */}
+                <p className="mt-[15px] text-center text-[14px] text-gray-100">
+                    Already have an account? <Link to='/login' className='text-green-300 hover:text-green-200'>Login</Link>
+                </p>
 
             </div>
         </div>
