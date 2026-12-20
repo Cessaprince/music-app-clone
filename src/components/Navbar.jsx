@@ -1,12 +1,17 @@
-import React, { useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import logo from '../images/spotify.png'
-import { ArrowDownCircle, Bell, Box, Camera, Home, Library, ListMusic, Plus, Search, Users, X } from 'lucide-react'
+import musicCover from '../images/music-cover.jpeg'
+import { ArrowDownCircle, Bell, Box, Camera, Home, Library, ListMusic, LogOut, Pause, Play, Plus, Search, Users, X } from 'lucide-react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import avatar from "../images/avatar.jpeg"
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
+import { usePlayer } from '../context/PlayerContext'
+import { useAsyncData, useDebouncedValue } from '../hooks/useAsyncData'
+import { searchSongs } from '../api/musicApi'
 
-const Navbar = () => {
+// onOpenSong comes from Dashboard. Calling it opens the music panel on the right (desktop)
+const Navbar = ({ onOpenSong }) => {
 
   const { pathname } = useLocation() //this is used to tell us where we are on the page
   const [activeCategory, setActiveCategory] = useState('all')
@@ -16,12 +21,65 @@ const Navbar = () => {
   const { logout } = useAuth()
   const toast = useToast()
 
-  // LOGOUT: what happens when the Logout oval is tapped
+  // what happens when logout is pressed (mobile oval and desktop avatar menu both use this)
   const handleLogout = () => {
+    setMenuOpen(false)
     logout() // deletes the saved session and clears the user, so the app no longer treats you as logged in
     toast.info('You have been logged out')
     navigate('/login', { replace: true }) // then we go to the login page
   }
+
+  /* ------------------------------------------------------------------ */
+  /* DESKTOP SEARCH: a floating box under the search bar with 3 songs     */
+  /* ------------------------------------------------------------------ */
+  const { playTrack, currentTrack, isPlaying } = usePlayer()
+
+  const [searchText, setSearchText] = useState('')
+  const [searchOpen, setSearchOpen] = useState(false) // is the floating box open?
+  const [menuOpen, setMenuOpen] = useState(false) // is the avatar menu (logout) open?
+
+  const cleanSearch = searchText.trim()
+  // we wait until you stop typing for half a second before calling the API
+  const debouncedSearch = useDebouncedValue(cleanSearch, 500)
+  const showDropdown = searchOpen && cleanSearch.length >= 2
+  // waiting: you typed something new, but the half second hasn't finished yet
+  const waiting = cleanSearch !== debouncedSearch
+
+  // asks the API for only 3 songs. With fewer than 2 letters we skip the call completely
+  const quickResults = useAsyncData(
+    () => (debouncedSearch.length >= 2 ? searchSongs(debouncedSearch, 3) : Promise.resolve([])),
+    [debouncedSearch]
+  )
+  const quickSongs = quickResults.data || []
+
+  // clicking a result: play it, open the music panel on the right, and close the floating box
+  const handlePickSong = (song) => {
+    playTrack(song, quickSongs) // the 3 results become the queue for next / previous
+    if (onOpenSong) onOpenSong('search results')
+    setSearchOpen(false)
+  }
+
+  // close the floating box / avatar menu when you click anywhere outside them, or press Escape
+  const searchRef = useRef(null)
+  const menuRef = useRef(null)
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (searchRef.current && !searchRef.current.contains(e.target)) setSearchOpen(false)
+      if (menuRef.current && !menuRef.current.contains(e.target)) setMenuOpen(false)
+    }
+    const handleEscape = (e) => {
+      if (e.key === 'Escape') {
+        setSearchOpen(false)
+        setMenuOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside)
+    document.addEventListener('keydown', handleEscape)
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside)
+      document.removeEventListener('keydown', handleEscape)
+    }
+  }, [])
 
   //categories in the home page (songs that will show)
   const homeCategories = ['all', 'music', 'podcasts', 'audiobooks']
@@ -46,7 +104,7 @@ const Navbar = () => {
         {/* Navbar */}
         <div className=" h-[60px] bg-black w-full px-[20px] py-[10px] flex justify-between items-center gap-[30px]">
           {/* logo */}
-          <Link className="h-[45px] w-[45px] overflow-hidden">
+          <Link to="/" className="h-[45px] w-[45px] overflow-hidden">
             <img src={logo} alt="" className='object-cover h-full w-full rounded-full' />
           </Link>
 
@@ -55,19 +113,91 @@ const Navbar = () => {
           <div className="flex items-center gap-[35px]">
             {/* the search bar */}
             <div className="flex gap-[7px] items-center">
-              <Link className="bg-[var(--grayed)] hover:bg-[var(--grayed-2)] h-[45px] w-[45px] overflow-hidden flex items-center justify-center rounded-full p-[10px]">
+              <Link to="/" className="bg-[var(--grayed)] hover:bg-[var(--grayed-2)] h-[45px] w-[45px] overflow-hidden flex items-center justify-center rounded-full p-[10px]">
                 <Home color='white' />
               </Link>
-              {/* form */}
-              <div className="bg-[var(--grayed)] hover:bg-[var(--grayed-2)] flex items-center px-[15px] py-[9px] rounded-[25px] justify-between gap-[15px] w-[500px] max-w-[85%]">
-                <form className="flex items-center gap-[5px] w-full">
-                  <Search color="white" />
-                  <input type="search" name="" id="" className='w-full bg-transparent outline-none text-white [&::-webkit-search-cancel-button]:appearance-none' placeholder='What do you want to play?' />
-                </form>
-                <div className="flex items-center gap-[5px]">
-                  <span className='text-white font-bold'>|</span>
-                  <Box color='white' />
+
+              {/* This wrapper now carries the size (w-[500px] max-w-[85%]) that used to be on the gray bar.
+                  "relative" is what lets the floating box be placed right under the bar.
+                  searchRef is used to know if you clicked outside of it */}
+              <div ref={searchRef} className="relative w-[500px] max-w-[85%]">
+
+                {/* form */}
+                <div className="bg-[var(--grayed)] hover:bg-[var(--grayed-2)] flex items-center px-[15px] py-[9px] rounded-[25px] justify-between gap-[15px] w-full">
+                  {/* onSubmit: pressing Enter used to reload the whole page, this stops that */}
+                  <form onSubmit={(e) => e.preventDefault()} className="flex items-center gap-[5px] w-full">
+                    <Search color="white" />
+                    <input
+                      type="search"
+                      name=""
+                      id=""
+                      value={searchText}
+                      onChange={(e) => {
+                        setSearchText(e.target.value)
+                        setSearchOpen(true)
+                      }}
+                      onFocus={() => setSearchOpen(true)}
+                      className='w-full bg-transparent outline-none text-white [&::-webkit-search-cancel-button]:appearance-none'
+                      placeholder='What do you want to play?' />
+                  </form>
+                  <div className="flex items-center gap-[5px]">
+                    <span className='text-white font-bold'>|</span>
+                    <Box color='white' />
+                  </div>
                 </div>
+
+                {/* THE FLOATING BOX: shows under the bar once you typed 2 or more letters */}
+                {showDropdown && (
+                  <div className="absolute left-0 right-0 top-[calc(100%+8px)] z-50 flex flex-col gap-[2px] rounded-[10px] bg-[var(--sidebar-gray)] p-[8px] shadow-2xl">
+
+                    {waiting || quickResults.loading ? (
+                      // grey pulsing rows while we wait for the answer
+                      [0, 1, 2].map((n) => (
+                        <div key={n} className="flex animate-pulse items-center gap-[10px] p-[6px]">
+                          <div className="h-[40px] w-[40px] rounded-[4px] bg-[var(--grayed)]" />
+                          <div className="flex flex-col gap-[6px]">
+                            <div className="h-[12px] w-[160px] rounded bg-[var(--grayed)]" />
+                            <div className="h-[10px] w-[100px] rounded bg-[var(--grayed)]" />
+                          </div>
+                        </div>
+                      ))
+                    ) : quickResults.error ? (
+                      <div className="flex items-center justify-between gap-[10px] p-[8px]">
+                        <p className="text-[13px] text-gray-100">We couldn't search right now.</p>
+                        <button onClick={quickResults.reload} className="cursor-pointer rounded-[25px] bg-green-500 px-[12px] py-[4px] text-[12px] font-semibold text-black">
+                          Try again
+                        </button>
+                      </div>
+                    ) : quickSongs.length === 0 ? (
+                      <p className="p-[8px] text-[13px] text-gray-500">Nothing found for "{debouncedSearch}".</p>
+                    ) : (
+                      quickSongs.map((song) => {
+                        const isCurrent = currentTrack?.id === song.id
+                        return (
+                          <button
+                            key={song.id}
+                            onClick={() => handlePickSong(song)}
+                            className="group flex w-full cursor-pointer items-center gap-[10px] rounded-[6px] p-[6px] text-left hover:bg-[var(--grayed)]">
+                            <div className="relative h-[40px] w-[40px] shrink-0 overflow-hidden rounded-[4px]">
+                              <img src={song.cover || musicCover} alt="" className="h-full w-full object-cover" />
+                              {/* play / pause icon over the picture on hover (same idea as your sidebar) */}
+                              <div className="absolute inset-0 flex items-center justify-center bg-black/50 opacity-0 transition-opacity duration-300 group-hover:opacity-100">
+                                {isCurrent && isPlaying
+                                  ? <Pause size={16} fill="white" color="white" />
+                                  : <Play size={16} fill="white" color="white" />}
+                              </div>
+                            </div>
+                            <div className="flex min-w-0 flex-1 flex-col">
+                              <p className={`truncate text-[14px] font-semibold ${isCurrent ? 'text-green-500' : 'text-gray-100'}`}>{song.title}</p>
+                              <p className="truncate text-[12px] text-gray-500">{song.artist}</p>
+                            </div>
+                            <span className="shrink-0 text-[12px] text-gray-500">{song.duration}</span>
+                          </button>
+                        )
+                      })
+                    )}
+                  </div>
+                )}
               </div>
             </div>
 
@@ -91,8 +221,27 @@ const Navbar = () => {
               {/* feed */}
               <Users className='relative text-gray-300 hover:text-white cursor-pointer transition-all duration-300 ease hover:scale-95' />
 
-              <div className="h-[45px] w-[45px] overflow-hidden rounded-full relative">
-                <img src={avatar} alt="" className='w-full h-full object-cover' />
+              {/* the avatar is now a button that opens a small menu with Log out (the desktop version of the mobile logout oval).
+                  The menu can't live inside the round picture, because overflow-hidden would cut it off,
+                  so the picture and the menu are separate and the wrapper is "relative" */}
+              <div ref={menuRef} className="relative">
+                <button
+                  onClick={() => setMenuOpen(!menuOpen)}
+                  aria-label="Account menu"
+                  className="h-[45px] w-[45px] overflow-hidden rounded-full cursor-pointer block">
+                  <img src={avatar} alt="" className='w-full h-full object-cover' />
+                </button>
+
+                {menuOpen && (
+                  <div className="absolute right-0 top-[calc(100%+8px)] z-50 w-[170px] rounded-[8px] bg-[var(--grayed)] p-[5px] shadow-2xl">
+                    <button
+                      onClick={handleLogout}
+                      className="flex w-full cursor-pointer items-center gap-[10px] rounded-[5px] px-[10px] py-[8px] text-left text-[14px] text-gray-100 hover:bg-[var(--grayed-2)]">
+                      <LogOut size={16} />
+                      Log out
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
           </div>

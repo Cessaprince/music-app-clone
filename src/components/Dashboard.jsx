@@ -15,6 +15,15 @@ const Dashboard = () => {
     setOpenSong(false)
   }
 
+  // the name shown at the top of the right panel. The desktop search sets it to 'search results'
+  const [panelTitle, setPanelTitle] = useState('liked songs')
+
+  // given to the Navbar: the desktop search calls this when you pick a song, and the right panel opens
+  const handleOpenSong = (title) => {
+    if (title) setPanelTitle(title)
+    setOpenSong(true)
+  }
+
   // the music status bar now shows when a song has really been played.
   // currentTrack comes from the player (PlayerContext.jsx). It is null until you play something
   const { currentTrack } = usePlayer()
@@ -27,7 +36,7 @@ const Dashboard = () => {
     // h-dvh instead of h-screen: on phones, h-screen is taller than the visible area (the browser's address bar takes space),
     // which can push the bottom navbar out of view. dvh = the real visible height
     <div className="h-dvh flex flex-col bg-black">
-      <Navbar />
+      <Navbar onOpenSong={handleOpenSong} />
 
       {/* everything under the navbar */}
       <div className="flex flex-1 min-h-0 px-[7px] max-md:p-0 py-[7px]">
@@ -51,7 +60,7 @@ const Dashboard = () => {
                     <ListCollapse
                       onClick={openingSong}
                       className='hidden group-hover:block group-hover:animate-[slide-in_0.3s_ease-out_forwards]' size={18} />
-                    <h3 className="text-white font-semibold capitalize">liked songs</h3>
+                    <h3 className="text-white font-semibold capitalize">{panelTitle}</h3>
                   </div>
 
                   <div className="flex items-center gap-[15px]">
